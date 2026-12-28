@@ -1,0 +1,20 @@
+# Merge into configuration.yaml (or an included helpers file), then restart HA.
+input_boolean:
+  frigate_speak_bypass:
+    name: Frigate Speak Bypass
+    icon: mdi:volume-off
+
+input_select:
+  frigate_speak_movie_theme:
+    name: Frigate Speak Movie Theme
+    icon: mdi:movie-open
+    options:
+      - "None"
+      - "Back to the Future"
+      - "Star Wars"
+      - "Star Trek"
+      - "Ghostbusters"
+      - "Die Hard"
+      - "Grinch"
+      - "The Office"
+      - "Harry Potter"
