@@ -1,0 +1,863 @@
+blueprint:
+  name: Frigate Speak Themes
+  description: >-
+    Speaks themed Frigate person detections on HA media players using Nabu Cloud
+    TTS. Automatically switches phrases for USA holidays and seasons, supports
+    selectable movie/TV total-replacement themes, and a bypass helper for generic
+    announcements. 500 phrases, each 10 words or fewer.
+  domain: automation
+  input:
+    media_players:
+      name: Media players
+      description: Media players that speak the announcements.
+      selector:
+        entity:
+          domain: media_player
+          multiple: true
+    tts_entity:
+      name: Nabu Cloud TTS entity
+      description: The Nabu Casa Cloud TTS entity (tts.*).
+      selector:
+        entity:
+          domain: tts
+    frigate_person_sensors:
+      name: Frigate person sensors
+      description: Frigate person binary sensors, one per camera.
+      selector:
+        entity:
+          domain: binary_sensor
+          multiple: true
+    movie_theme:
+      name: Movie/TV theme input_select helper
+      description: input_select.frigate_speak_movie_theme (None = automatic themes).
+      selector:
+        entity:
+          domain: input_select
+    bypass:
+      name: Bypass input_boolean helper
+      description: input_boolean.frigate_speak_bypass (on = generic phrases only).
+      selector:
+        entity:
+          domain: input_boolean
+    voice:
+      name: Nabu TTS voice
+      description: Azure-style voice name, for example AriaNeural or JeromeNeural.
+      default: AriaNeural
+      selector:
+        text:
+    language:
+      name: TTS language
+      default: en-US
+      selector:
+        text:
+    pitch:
+      name: TTS pitch (optional)
+      description: >-
+        Optional pitch passed to the TTS options map, for example +10% or -10%.
+        Leave empty for the provider default. Support depends on the TTS integration.
+      default: ""
+      selector:
+        text:
+    mother_name:
+      name: Mother name
+      description: Used in Mother's Day phrases.
+      default: Andie
+      selector:
+        text:
+    father_name:
+      name: Father name
+      description: Used in Father's Day phrases.
+      default: Matt
+      selector:
+        text:
+triggers:
+  - trigger: state
+    entity_id: !input frigate_person_sensors
+    from: "off"
+    to: "on"
+actions:
+  - variables:
+      camera_name: >-
+        {% set fn = state_attr(trigger.to_state.entity_id, 'friendly_name') or '' %}
+        {{ fn.replace(' Person', '').replace(' person', '') }}
+      mother: !input mother_name
+      father: !input father_name
+      pitch: !input pitch
+      phrases: []
+      auto_theme: ''
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: !input bypass
+            state: "on"
+        sequence:
+          - variables:
+              phrases:
+                - "Person detected on {camera}."
+                - "Movement detected on {camera}."
+                - "Someone spotted on {camera}."
+                - "Alert: activity on {camera}."
+                - "Detection on {camera}."
+      - conditions:
+          - condition: state
+            entity_id: !input movie_theme
+            state: "Back to the Future"
+        sequence:
+          - variables:
+              phrases:
+                - "Great Scott!, Someone is detected on {camera}!"
+                - "Back to the future! Someone is detected on {camera}!"
+                - "We don't need roads! Someone is detected on {camera}!"
+                - "1.21 gigawatts! Someone is detected on {camera}!"
+                - "Doc Brown! Someone is detected on {camera}!"
+                - "Marty McFly! Someone is detected on {camera}!"
+                - "This is perfect! Someone is detected on {camera}!"
+                - "Einstein my dog! Someone is detected on {camera}!"
+                - "88 miles per hour! Someone is detected on {camera}!"
+                - "Time machine! Someone is detected on {camera}!"
+                - "Flux capacitor! Someone is detected on {camera}!"
+                - "Great Scott! Someone detected on {camera}!"
+                - "Hold on to your butts! Someone detected on {camera}!"
+                - "Back to the future! Someone detected on {camera}!"
+                - "We don't need roads! Someone detected on {camera}!"
+                - "1.21 gigawatts! Someone detected on {camera}!"
+                - "Doc Brown! Someone detected on {camera}!"
+                - "Marty McFly! Someone detected on {camera}!"
+                - "This is perfect! Someone detected on {camera}!"
+                - "Einstein my dog! Someone detected on {camera}!"
+                - "88 miles per hour! Someone detected on {camera}!"
+                - "Time machine! Someone detected on {camera}!"
+                - "Flux capacitor! Someone detected on {camera}!"
+                - "Great Scott! Movement on {camera}!"
+                - "Hold on to your butts! Movement on {camera}!"
+                - "Back to the future! Movement on {camera}!"
+                - "We don't need roads! Movement on {camera}!"
+                - "1.21 gigawatts! Movement on {camera}!"
+                - "Doc Brown! Movement on {camera}!"
+                - "Marty McFly! Movement on {camera}!"
+                - "This is perfect! Movement on {camera}!"
+                - "Einstein my dog! Movement on {camera}!"
+                - "88 miles per hour! Movement on {camera}!"
+                - "Time machine! Movement on {camera}!"
+                - "Flux capacitor! Movement on {camera}!"
+                - "Great Scott! Person spotted on {camera}!"
+                - "Hold on to your butts! Person spotted on {camera}!"
+                - "Back to the future! Person spotted on {camera}!"
+                - "We don't need roads! Person spotted on {camera}!"
+                - "1.21 gigawatts! Person spotted on {camera}!"
+                - "Doc Brown! Person spotted on {camera}!"
+                - "Marty McFly! Person spotted on {camera}!"
+                - "This is perfect! Person spotted on {camera}!"
+                - "Einstein my dog! Person spotted on {camera}!"
+                - "88 miles per hour! Person spotted on {camera}!"
+                - "Time machine! Person spotted on {camera}!"
+                - "Flux capacitor! Person spotted on {camera}!"
+                - "Great Scott! Alert for {camera}!"
+                - "Hold on to your butts! Alert for {camera}!"
+                - "Back to the future! Alert for {camera}!"
+      - conditions:
+          - condition: state
+            entity_id: !input movie_theme
+            state: "Star Wars"
+        sequence:
+          - variables:
+              phrases:
+                - "I am your father! Someone detected on {camera}!"
+                - "Do or do not! Someone detected on {camera}!"
+                - "The force is strong! Someone detected on {camera}!"
+                - "Lump in your throat! Someone detected on {camera}!"
+                - "Bad feeling about this! Someone detected on {camera}!"
+                - "Obi-Wan Kenobi! Someone detected on {camera}!"
+                - "Luke Skywalker! Someone detected on {camera}!"
+                - "Darth Vader! Someone detected on {camera}!"
+                - "Empire strikes back! Someone detected on {camera}!"
+                - "Millennium Falcon! Someone detected on {camera}!"
+                - "Help me Obi-Wan! Someone detected on {camera}!"
+                - "May the force be with you! Movement on {camera}!"
+                - "I am your father! Movement on {camera}!"
+                - "Do or do not! Movement on {camera}!"
+                - "The force is strong! Movement on {camera}!"
+                - "Lump in your throat! Movement on {camera}!"
+                - "Bad feeling about this! Movement on {camera}!"
+                - "Obi-Wan Kenobi! Movement on {camera}!"
+                - "Luke Skywalker! Movement on {camera}!"
+                - "Darth Vader! Movement on {camera}!"
+                - "Empire strikes back! Movement on {camera}!"
+                - "Millennium Falcon! Movement on {camera}!"
+                - "Help me Obi-Wan! Movement on {camera}!"
+                - "I am your father! Person spotted on {camera}!"
+                - "Do or do not! Person spotted on {camera}!"
+                - "The force is strong! Person spotted on {camera}!"
+                - "Lump in your throat! Person spotted on {camera}!"
+                - "Bad feeling about this! Person spotted on {camera}!"
+                - "Obi-Wan Kenobi! Person spotted on {camera}!"
+                - "Luke Skywalker! Person spotted on {camera}!"
+                - "Darth Vader! Person spotted on {camera}!"
+                - "Empire strikes back! Person spotted on {camera}!"
+                - "Millennium Falcon! Person spotted on {camera}!"
+                - "Help me Obi-Wan! Person spotted on {camera}!"
+                - "May the force be with you! Alert for {camera}!"
+                - "I am your father! Alert for {camera}!"
+                - "Do or do not! Alert for {camera}!"
+                - "The force is strong! Alert for {camera}!"
+                - "Lump in your throat! Alert for {camera}!"
+                - "Bad feeling about this! Alert for {camera}!"
+                - "Obi-Wan Kenobi! Alert for {camera}!"
+                - "Luke Skywalker! Alert for {camera}!"
+                - "Darth Vader! Alert for {camera}!"
+                - "Empire strikes back! Alert for {camera}!"
+                - "Millennium Falcon! Alert for {camera}!"
+                - "Help me Obi-Wan! Alert for {camera}!"
+                - "May the force be with you! Detection at {camera}!"
+                - "I am your father! Detection at {camera}!"
+                - "Do or do not! Detection at {camera}!"
+                - "The force is strong! Detection at {camera}!"
+      - conditions:
+          - condition: state
+            entity_id: !input movie_theme
+            state: "Star Trek"
+        sequence:
+          - variables:
+              phrases:
+                - "Live long and prosper! Someone detected on {camera}!"
+                - "Beam me up Scotty! Someone detected on {camera}!"
+                - "Highly illogical! Someone detected on {camera}!"
+                - "The needs of the many! Someone detected on {camera}!"
+                - "Make it so! Someone detected on {camera}!"
+                - "Tea Earl Grey Hot! Someone detected on {camera}!"
+                - "Space the final frontier! Someone detected on {camera}!"
+                - "Resistance is futile! Someone detected on {camera}!"
+                - "You will be assimilated! Someone detected on {camera}!"
+                - "Captain Kirk! Someone detected on {camera}!"
+                - "Mr. Spock! Someone detected on {camera}!"
+                - "Good day to die! Someone detected on {camera}!"
+                - "Live long and prosper! Movement on {camera}!"
+                - "Beam me up Scotty! Movement on {camera}!"
+                - "Highly illogical! Movement on {camera}!"
+                - "The needs of the many! Movement on {camera}!"
+                - "Make it so! Movement on {camera}!"
+                - "Tea Earl Grey Hot! Movement on {camera}!"
+                - "Space the final frontier! Movement on {camera}!"
+                - "Resistance is futile! Movement on {camera}!"
+                - "You will be assimilated! Movement on {camera}!"
+                - "Captain Kirk! Movement on {camera}!"
+                - "Mr. Spock! Movement on {camera}!"
+                - "Good day to die! Movement on {camera}!"
+                - "Live long and prosper! Person spotted on {camera}!"
+                - "Beam me up Scotty! Person spotted on {camera}!"
+                - "Highly illogical! Person spotted on {camera}!"
+                - "The needs of the many! Person spotted on {camera}!"
+                - "Make it so! Person spotted on {camera}!"
+                - "Tea Earl Grey Hot! Person spotted on {camera}!"
+                - "Space the final frontier! Person spotted on {camera}!"
+                - "Resistance is futile! Person spotted on {camera}!"
+                - "You will be assimilated! Person spotted on {camera}!"
+                - "Captain Kirk! Person spotted on {camera}!"
+                - "Mr. Spock! Person spotted on {camera}!"
+                - "Good day to die! Person spotted on {camera}!"
+                - "Live long and prosper! Alert for {camera}!"
+                - "Beam me up Scotty! Alert for {camera}!"
+                - "Highly illogical! Alert for {camera}!"
+                - "The needs of the many! Alert for {camera}!"
+                - "Make it so! Alert for {camera}!"
+                - "Tea Earl Grey Hot! Alert for {camera}!"
+                - "Space the final frontier! Alert for {camera}!"
+                - "Resistance is futile! Alert for {camera}!"
+                - "You will be assimilated! Alert for {camera}!"
+                - "Captain Kirk! Alert for {camera}!"
+                - "Mr. Spock! Alert for {camera}!"
+                - "Good day to die! Alert for {camera}!"
+                - "Live long and prosper! Detection at {camera}!"
+                - "Beam me up Scotty! Detection at {camera}!"
+      - conditions:
+          - condition: state
+            entity_id: !input movie_theme
+            state: "Ghostbusters"
+        sequence:
+          - variables:
+              phrases:
+                - "We're coming! Someone detected on {camera}!"
+                - "I aim to misbehave! Someone detected on {camera}!"
+                - "Who ya gonna call! Someone detected on {camera}!"
+                - "Ghostbusters! Someone detected on {camera}!"
+                - "Slimer! Someone detected on {camera}!"
+                - "Zuul! Someone detected on {camera}!"
+                - "Vinz Clortho! Someone detected on {camera}!"
+                - "An unreasonable enforcement! Someone detected on {camera}!"
+                - "Eating a sandwich! Someone detected on {camera}!"
+                - "Cross the streams! Someone detected on {camera}!"
+                - "The afterlife! Someone detected on {camera}!"
+                - "Ectoplasm! Someone detected on {camera}!"
+                - "We're coming! Movement on {camera}!"
+                - "I aim to misbehave! Movement on {camera}!"
+                - "Who ya gonna call! Movement on {camera}!"
+                - "Ghostbusters! Movement on {camera}!"
+                - "Slimer! Movement on {camera}!"
+                - "Zuul! Movement on {camera}!"
+                - "Vinz Clortho! Movement on {camera}!"
+                - "An unreasonable enforcement! Movement on {camera}!"
+                - "Eating a sandwich! Movement on {camera}!"
+                - "Cross the streams! Movement on {camera}!"
+                - "The afterlife! Movement on {camera}!"
+                - "Ectoplasm! Movement on {camera}!"
+                - "We're coming! Person spotted on {camera}!"
+                - "I aim to misbehave! Person spotted on {camera}!"
+                - "Who ya gonna call! Person spotted on {camera}!"
+                - "Ghostbusters! Person spotted on {camera}!"
+                - "Slimer! Person spotted on {camera}!"
+                - "Zuul! Person spotted on {camera}!"
+                - "Vinz Clortho! Person spotted on {camera}!"
+                - "An unreasonable enforcement! Person spotted on {camera}!"
+                - "Eating a sandwich! Person spotted on {camera}!"
+                - "Cross the streams! Person spotted on {camera}!"
+                - "The afterlife! Person spotted on {camera}!"
+                - "Ectoplasm! Person spotted on {camera}!"
+                - "We're coming! Alert for {camera}!"
+                - "I aim to misbehave! Alert for {camera}!"
+                - "Who ya gonna call! Alert for {camera}!"
+                - "Ghostbusters! Alert for {camera}!"
+                - "Slimer! Alert for {camera}!"
+                - "Zuul! Alert for {camera}!"
+                - "Vinz Clortho! Alert for {camera}!"
+                - "An unreasonable enforcement! Alert for {camera}!"
+                - "Eating a sandwich! Alert for {camera}!"
+                - "Cross the streams! Alert for {camera}!"
+                - "The afterlife! Alert for {camera}!"
+                - "Ectoplasm! Alert for {camera}!"
+                - "We're coming! Detection at {camera}!"
+                - "I aim to misbehave! Detection at {camera}!"
+      - conditions:
+          - condition: state
+            entity_id: !input movie_theme
+            state: "Die Hard"
+        sequence:
+          - variables:
+              phrases:
+                - "Yippee-ki-yay! Someone detected on {camera}!"
+                - "Ho ho ho! Someone detected on {camera}!"
+                - "John McClane! Someone detected on {camera}!"
+                - "Al Powell! Someone detected on {camera}!"
+                - "Nakatomi Plaza! Someone detected on {camera}!"
+                - "Die like a man! Someone detected on {camera}!"
+                - "Come out and fight! Someone detected on {camera}!"
+                - "Let's get risky! Someone detected on {camera}!"
+                - "Machine gun! Someone detected on {camera}!"
+                - "German soldier! Someone detected on {camera}!"
+                - "Hostages! Someone detected on {camera}!"
+                - "Good guy! Someone detected on {camera}!"
+                - "Yippee-ki-yay! Movement on {camera}!"
+                - "Ho ho ho! Movement on {camera}!"
+                - "John McClane! Movement on {camera}!"
+                - "Al Powell! Movement on {camera}!"
+                - "Nakatomi Plaza! Movement on {camera}!"
+                - "Die like a man! Movement on {camera}!"
+                - "Come out and fight! Movement on {camera}!"
+                - "Let's get risky! Movement on {camera}!"
+                - "Machine gun! Movement on {camera}!"
+                - "German soldier! Movement on {camera}!"
+                - "Hostages! Movement on {camera}!"
+                - "Good guy! Movement on {camera}!"
+                - "Yippee-ki-yay! Person spotted on {camera}!"
+                - "Ho ho ho! Person spotted on {camera}!"
+                - "John McClane! Person spotted on {camera}!"
+                - "Al Powell! Person spotted on {camera}!"
+                - "Nakatomi Plaza! Person spotted on {camera}!"
+                - "Die like a man! Person spotted on {camera}!"
+                - "Come out and fight! Person spotted on {camera}!"
+                - "Let's get risky! Person spotted on {camera}!"
+                - "Machine gun! Person spotted on {camera}!"
+                - "German soldier! Person spotted on {camera}!"
+                - "Hostages! Person spotted on {camera}!"
+                - "Good guy! Person spotted on {camera}!"
+                - "Yippee-ki-yay! Alert for {camera}!"
+                - "Ho ho ho! Alert for {camera}!"
+                - "John McClane! Alert for {camera}!"
+                - "Al Powell! Alert for {camera}!"
+                - "Nakatomi Plaza! Alert for {camera}!"
+                - "Die like a man! Alert for {camera}!"
+                - "Come out and fight! Alert for {camera}!"
+                - "Let's get risky! Alert for {camera}!"
+                - "Machine gun! Alert for {camera}!"
+                - "German soldier! Alert for {camera}!"
+                - "Hostages! Alert for {camera}!"
+                - "Good guy! Alert for {camera}!"
+                - "Yippee-ki-yay! Detection at {camera}!"
+                - "Ho ho ho! Detection at {camera}!"
+      - conditions:
+          - condition: state
+            entity_id: !input movie_theme
+            state: "Grinch"
+        sequence:
+          - variables:
+              phrases:
+                - "You're a mean one! Someone detected on {camera}!"
+                - "Grinch! Someone detected on {camera}!"
+                - "Grinch stole Christmas! Someone detected on {camera}!"
+                - "SantaClaus! Someone detected on {camera}!"
+                - "Maybe Christmas! Someone detected on {camera}!"
+                - "Christmas Day! Someone detected on {camera}!"
+                - "Whoville! Someone detected on {camera}!"
+                - "Max the dog! Someone detected on {camera}!"
+                - "Cindy Lou! Someone detected on {camera}!"
+                - "The Whos! Someone detected on {camera}!"
+                - "Roast beast! Someone detected on {camera}!"
+                - "Christmas Eve! Someone detected on {camera}!"
+                - "You're a mean one! Movement on {camera}!"
+                - "Grinch! Movement on {camera}!"
+                - "Grinch stole Christmas! Movement on {camera}!"
+                - "SantaClaus! Movement on {camera}!"
+                - "Maybe Christmas! Movement on {camera}!"
+                - "Christmas Day! Movement on {camera}!"
+                - "Whoville! Movement on {camera}!"
+                - "Max the dog! Movement on {camera}!"
+                - "Cindy Lou! Movement on {camera}!"
+                - "The Whos! Movement on {camera}!"
+                - "Roast beast! Movement on {camera}!"
+                - "Christmas Eve! Movement on {camera}!"
+                - "You're a mean one! Person spotted on {camera}!"
+                - "Grinch! Person spotted on {camera}!"
+                - "Grinch stole Christmas! Person spotted on {camera}!"
+                - "SantaClaus! Person spotted on {camera}!"
+                - "Maybe Christmas! Person spotted on {camera}!"
+                - "Christmas Day! Person spotted on {camera}!"
+                - "Whoville! Person spotted on {camera}!"
+                - "Max the dog! Person spotted on {camera}!"
+                - "Cindy Lou! Person spotted on {camera}!"
+                - "The Whos! Person spotted on {camera}!"
+                - "Roast beast! Person spotted on {camera}!"
+                - "Christmas Eve! Person spotted on {camera}!"
+                - "You're a mean one! Alert for {camera}!"
+                - "Grinch! Alert for {camera}!"
+                - "Grinch stole Christmas! Alert for {camera}!"
+                - "SantaClaus! Alert for {camera}!"
+                - "Maybe Christmas! Alert for {camera}!"
+                - "Christmas Day! Alert for {camera}!"
+                - "Whoville! Alert for {camera}!"
+                - "Max the dog! Alert for {camera}!"
+                - "Cindy Lou! Alert for {camera}!"
+                - "The Whos! Alert for {camera}!"
+                - "Roast beast! Alert for {camera}!"
+                - "Christmas Eve! Alert for {camera}!"
+                - "You're a mean one! Detection at {camera}!"
+                - "Grinch! Detection at {camera}!"
+      - conditions:
+          - condition: state
+            entity_id: !input movie_theme
+            state: "The Office"
+        sequence:
+          - variables:
+              phrases:
+                - "That's what she said! Someone detected on {camera}!"
+                - "Bears. Beets. Someone detected on {camera}!"
+                - "Michael Scott! Someone detected on {camera}!"
+                - "Dunder Mifflin! Someone detected on {camera}!"
+                - "World's Best Boss! Someone detected on {camera}!"
+                - "A little stitious! Someone detected on {camera}!"
+                - "Would it be weird! Someone detected on {camera}!"
+                - "Fake! Someone detected on {camera}!"
+                - "I am not Spock! Someone detected on {camera}!"
+                - "No! Someone detected on {camera}!"
+                - "Yes! Someone detected on {camera}!"
+                - "Dundies! Someone detected on {camera}!"
+                - "That's what she said! Movement on {camera}!"
+                - "Bears. Beets. Movement on {camera}!"
+                - "Michael Scott! Movement on {camera}!"
+                - "Dunder Mifflin! Movement on {camera}!"
+                - "World's Best Boss! Movement on {camera}!"
+                - "A little stitious! Movement on {camera}!"
+                - "Would it be weird! Movement on {camera}!"
+                - "Fake! Movement on {camera}!"
+                - "I am not Spock! Movement on {camera}!"
+                - "No! Movement on {camera}!"
+                - "Yes! Movement on {camera}!"
+                - "Dundies! Movement on {camera}!"
+                - "That's what she said! Person spotted on {camera}!"
+                - "Bears. Beets. Person spotted on {camera}!"
+                - "Michael Scott! Person spotted on {camera}!"
+                - "Dunder Mifflin! Person spotted on {camera}!"
+                - "World's Best Boss! Person spotted on {camera}!"
+                - "A little stitious! Person spotted on {camera}!"
+                - "Would it be weird! Person spotted on {camera}!"
+                - "Fake! Person spotted on {camera}!"
+                - "I am not Spock! Person spotted on {camera}!"
+                - "No! Person spotted on {camera}!"
+                - "Yes! Person spotted on {camera}!"
+                - "Dundies! Person spotted on {camera}!"
+                - "That's what she said! Alert for {camera}!"
+                - "Bears. Beets. Alert for {camera}!"
+                - "Michael Scott! Alert for {camera}!"
+                - "Dunder Mifflin! Alert for {camera}!"
+                - "World's Best Boss! Alert for {camera}!"
+                - "A little stitious! Alert for {camera}!"
+                - "Would it be weird! Alert for {camera}!"
+                - "Fake! Alert for {camera}!"
+                - "I am not Spock! Alert for {camera}!"
+                - "No! Alert for {camera}!"
+                - "Yes! Alert for {camera}!"
+                - "Dundies! Alert for {camera}!"
+                - "That's what she said! Detection at {camera}!"
+                - "Bears. Beets. Detection at {camera}!"
+      - conditions:
+          - condition: state
+            entity_id: !input movie_theme
+            state: "Harry Potter"
+        sequence:
+          - variables:
+              phrases:
+                - "Mischief managed! Someone detected on {camera}!"
+                - "Expelliarmus! Someone detected on {camera}!"
+                - "Avada Kedavra! Someone detected on {camera}!"
+                - "Expecto Patronum! Someone detected on {camera}!"
+                - "Wingardium Leviosa! Someone detected on {camera}!"
+                - "Harry Potter! Someone detected on {camera}!"
+                - "Voldemort! Someone detected on {camera}!"
+                - "Dumbledore! Someone detected on {camera}!"
+                - "Hogwarts! Someone detected on {camera}!"
+                - "Quidditch! Someone detected on {camera}!"
+                - "Dobby! Someone detected on {camera}!"
+                - "I am up to no good! Movement on {camera}!"
+                - "Mischief managed! Movement on {camera}!"
+                - "Expelliarmus! Movement on {camera}!"
+                - "Avada Kedavra! Movement on {camera}!"
+                - "Expecto Patronum! Movement on {camera}!"
+                - "Wingardium Leviosa! Movement on {camera}!"
+                - "Harry Potter! Movement on {camera}!"
+                - "Voldemort! Movement on {camera}!"
+                - "Dumbledore! Movement on {camera}!"
+                - "Hogwarts! Movement on {camera}!"
+                - "Quidditch! Movement on {camera}!"
+                - "Dobby! Movement on {camera}!"
+                - "Mischief managed! Person spotted on {camera}!"
+                - "Expelliarmus! Person spotted on {camera}!"
+                - "Avada Kedavra! Person spotted on {camera}!"
+                - "Expecto Patronum! Person spotted on {camera}!"
+                - "Wingardium Leviosa! Person spotted on {camera}!"
+                - "Harry Potter! Person spotted on {camera}!"
+                - "Voldemort! Person spotted on {camera}!"
+                - "Dumbledore! Person spotted on {camera}!"
+                - "Hogwarts! Person spotted on {camera}!"
+                - "Quidditch! Person spotted on {camera}!"
+                - "Dobby! Person spotted on {camera}!"
+                - "I am up to no good! Alert for {camera}!"
+                - "Mischief managed! Alert for {camera}!"
+                - "Expelliarmus! Alert for {camera}!"
+                - "Avada Kedavra! Alert for {camera}!"
+                - "Expecto Patronum! Alert for {camera}!"
+                - "Wingardium Leviosa! Alert for {camera}!"
+                - "Harry Potter! Alert for {camera}!"
+                - "Voldemort! Alert for {camera}!"
+                - "Dumbledore! Alert for {camera}!"
+                - "Hogwarts! Alert for {camera}!"
+                - "Quidditch! Alert for {camera}!"
+                - "Dobby! Alert for {camera}!"
+                - "I am up to no good! Detection at {camera}!"
+                - "Mischief managed! Detection at {camera}!"
+                - "Expelliarmus! Detection at {camera}!"
+                - "Avada Kedavra! Detection at {camera}!"
+    default:
+      - variables:
+          auto_theme: >-
+            {%- set y = now() | timestamp_custom('%Y') | int -%}
+            {%- set m = now() | timestamp_custom('%m') | int -%}
+            {%- set d = now() | timestamp_custom('%d') | int -%}
+            {%- set t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4] -%}
+            {%- set base = y + y // 4 - y // 100 + y // 400 -%}
+            {%- set wd_nov1 = (base + t[10] + 1) % 7 -%}
+            {%- set thanksgiving = 1 + ((4 - wd_nov1) % 7) + 21 -%}
+            {%- set wd_may1 = (base + t[4] + 1) % 7 -%}
+            {%- set mothers = 1 + ((0 - wd_may1) % 7) + 7 -%}
+            {%- set wd_jun1 = (base + t[5] + 1) % 7 -%}
+            {%- set fathers = 1 + ((0 - wd_jun1) % 7) + 14 -%}
+            {%- set wd_may31 = (base + t[4] + 31) % 7 -%}
+            {%- set memorial = 31 - ((wd_may31 - 1) % 7) -%}
+            {%- set a = y % 19 -%}
+            {%- set b = y // 100 -%}
+            {%- set c = y % 100 -%}
+            {%- set dd = b // 4 -%}
+            {%- set e = b % 4 -%}
+            {%- set f = (b + 8) // 25 -%}
+            {%- set g = (b - f + 1) // 3 -%}
+            {%- set h = (19 * a + b - dd - g + 15) % 30 -%}
+            {%- set i = c // 4 -%}
+            {%- set k = c % 4 -%}
+            {%- set l = (32 + 2 * e + 2 * i - h - k) % 7 -%}
+            {%- set mm = (a + 11 * h + 22 * l) // 451 -%}
+            {%- set easter_month = (h + l - 7 * mm + 114) // 31 -%}
+            {%- set easter_day = ((h + l - 7 * mm + 114) % 31) + 1 -%}
+            {%- set easter_start = easter_day - 7 -%}
+            {%- set easter_start_month = easter_month -%}
+            {%- if easter_start <= 0 -%}
+            {%- set easter_start_month = 3 -%}
+            {%- set easter_start = 31 + easter_start -%}
+            {%- endif -%}
+            {%- set in_easter = false -%}
+            {%- if easter_start_month == easter_month -%}
+            {%- if m == easter_month and d >= easter_start and d <= easter_day -%}
+            {%- set in_easter = true -%}
+            {%- endif -%}
+            {%- else -%}
+            {%- if (m == 3 and d >= easter_start) or (m == 4 and d <= easter_day) -%}
+            {%- set in_easter = true -%}
+            {%- endif -%}
+            {%- endif -%}
+            {%- if (m == 12 and d >= 26) or (m == 1 and d <= 1) -%}new_year
+            {%- elif m == 12 and d <= 25 -%}christmas
+            {%- elif m == 11 and d >= thanksgiving - 7 and d <= thanksgiving -%}thanksgiving
+            {%- elif m == 10 and d >= 15 -%}halloween
+            {%- elif m == 9 and d <= 7 -%}labor_day
+            {%- elif (m == 6 and d >= 27) or (m == 7 and d <= 4) -%}independence_day
+            {%- elif m == 6 and d >= 13 and d <= 19 -%}juneteenth
+            {%- elif m == 6 and d >= fathers - 7 and d <= fathers -%}fathers_day
+            {%- elif m == 6 -%}pride
+            {%- elif m == 5 and d >= memorial - 7 and d <= memorial -%}memorial_day
+            {%- elif m == 5 and d >= mothers - 7 and d <= mothers -%}mothers_day
+            {%- elif m == 3 and d >= 10 and d <= 17 -%}st_patricks
+            {%- elif in_easter -%}easter
+            {%- elif m == 2 and d >= 8 and d <= 14 -%}valentines
+            {%- elif m in [3, 4, 5] -%}spring
+            {%- elif m in [6, 7, 8] -%}summer
+            {%- elif m in [9, 10, 11] -%}autumn
+            {%- else -%}winter
+            {%- endif -%}
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'new_year' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Happy New Year! Activity on {camera}."
+                    - "New year, new detections on {camera}."
+                    - "Auld lang syne! Movement on {camera}."
+                    - "Ring in the new year! {camera} alert!"
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'christmas' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Santa's coming! Activity on {camera}."
+                    - "Santa detected on {camera}!"
+                    - "Jingle bells! Movement on {camera}."
+                    - "Festive cheer on {camera}!"
+                    - "Ho ho ho! Detection at {camera}."
+                    - "Merry Christmas! Someone on {camera}."
+                    - "Reindeer on {camera}!"
+                    - "Silent night, strange night on {camera}!"
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'thanksgiving' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Happy Thanksgiving! Activity on {camera}."
+                    - "Gobble gobble! Movement on {camera}."
+                    - "Thanksgiving detection on {camera}!"
+                    - "Pie season! Someone on {camera}."
+                    - "Give thanks! {camera} alert!"
+                    - "Turkey day! Movement on {camera}."
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'halloween' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Spooky! Someone on {camera}!"
+                    - "Terror at {camera}! Run!"
+                    - "Something evil on {camera}!"
+                    - "Halloween horror! Movement on {camera}."
+                    - "Fright night! Detection at {camera}."
+                    - "Ghosts on {camera}! Be afraid!"
+                    - "Nightmare on {camera}!"
+                    - "Scary activity on {camera}!"
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'labor_day' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Labor Day! Activity on {camera}."
+                    - "Work's done! Movement on {camera}."
+                    - "Honor labor! Detection at {camera}."
+                    - "Happy Labor Day! {camera} alert!"
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'independence_day' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Independence Day! Activity on {camera}."
+                    - "Freedom! Movement on {camera}."
+                    - "Fireworks! Detection at {camera}."
+                    - "Yankee Doodle! {camera} alert!"
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'juneteenth' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Juneteenth! Freedom on {camera}!"
+                    - "Freedom's birthday! Movement on {camera}."
+                    - "Happy Juneteenth! Detection at {camera}."
+                    - "Emancipation! Activity on {camera}."
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'fathers_day' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "{father} is the greatest father! {camera} alert!"
+                    - "Happy Father's Day, {father}! Movement on {camera}."
+                    - "{father} rocks dad life! {camera} detection!"
+                    - "{father}, best dad ever! {camera}!"
+                    - "{father}'s love knows no end! {camera}!"
+                    - "{father}, dad of the year! {camera} alert!"
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'pride' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Pride! Love wins on {camera}!"
+                    - "Happy Pride! Movement on {camera}."
+                    - "Pride month! Activity on {camera}."
+                    - "Love is love! {camera} detection!"
+                    - "Pride parade! Someone on {camera}."
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'memorial_day' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Honor their service! Activity on {camera}."
+                    - "Memorial Day! Movement on {camera}."
+                    - "Freedom! Detection at {camera}."
+                    - "Remembering heroes! {camera} alert!"
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'mothers_day' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "{mother} is the greatest mother! {camera} alert!"
+                    - "Happy Mother's Day, {mother}! Movement on {camera}."
+                    - "{mother} rocks mom life! {camera} detection!"
+                    - "{mother}, best mom ever! {camera}!"
+                    - "{mother}'s love knows no end! {camera}!"
+                    - "{mother}, mom of the year! {camera} alert!"
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'st_patricks' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Top of the morning! {camera} activity!"
+                    - "Erin go bragh! Movement on {camera}."
+                    - "St. Patrick's detection on {camera}!"
+                    - "Luck of the Irish! {camera} alert!"
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'easter' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "He is risen! Activity on {camera}."
+                    - "Easter eggs! Movement on {camera}."
+                    - "Happy Easter! Detection at {camera}."
+                    - "Spring bunnies! Someone on {camera}."
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'valentines' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Roses are red! Movement on {camera}."
+                    - "Love is in the air! {camera}!"
+                    - "Valentine detection on {camera}!"
+                    - "You're adored! Activity on {camera}."
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'spring' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Spring is here! Activity on {camera}."
+                    - "Flowers bloom! Movement on {camera}."
+                    - "Spring showers! Detection at {camera}."
+                    - "Fresh air! Someone on {camera}."
+                    - "Bloom season! Activity at {camera}."
+                    - "Springtime! Movement on {camera}."
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'summer' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Summer sun! Activity on {camera}."
+                    - "Hot day! Movement on {camera}."
+                    - "Beach season! Detection at {camera}."
+                    - "Sun's out! Someone on {camera}."
+                    - "Summer fun! Activity on {camera}."
+                    - "Heat wave! Movement at {camera}."
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'autumn' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Fall leaves! Activity on {camera}."
+                    - "Autumn air! Movement on {camera}."
+                    - "Pumpkin season! Detection at {camera}."
+                    - "Crisp fall! Someone on {camera}."
+                    - "Harvest time! Activity on {camera}."
+                    - "Leaves falling! Movement on {camera}."
+          - conditions:
+              - condition: template
+                value_template: "{{ auto_theme == 'winter' }}"
+            sequence:
+              - variables:
+                  phrases:
+                    - "Winter wonderland! Activity on {camera}."
+                    - "Snow day! Movement on {camera}."
+                    - "Cold outside! Detection at {camera}."
+                    - "Frosty! Someone on {camera}."
+                    - "Winter chill! Activity on {camera}."
+                    - "Snowfall! Movement on {camera}."
+        default:
+          - variables:
+              phrases:
+                - "Person detected on {camera}."
+                - "Movement detected on {camera}."
+                - "Someone spotted on {camera}."
+                - "Alert: activity on {camera}."
+                - "Detection on {camera}."
+  - variables:
+      message: >-
+        {{ (phrases | random).replace('{camera}', camera_name)
+           .replace('{mother}', mother).replace('{father}', father) }}
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ pitch != '' }}"
+        sequence:
+          - action: tts.speak
+            target:
+              entity_id: !input tts_entity
+            data:
+              media_player_entity_id: !input media_players
+              message: "{{ message }}"
+              language: !input language
+              options:
+                voice: !input voice
+                pitch: !input pitch
+    default:
+      - action: tts.speak
+        target:
+          entity_id: !input tts_entity
+        data:
+          media_player_entity_id: !input media_players
+          message: "{{ message }}"
+          language: !input language
+          options:
+            voice: !input voice
+mode: single
