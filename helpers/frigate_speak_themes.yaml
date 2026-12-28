@@ -5,11 +5,66 @@ input_boolean:
     icon: mdi:volume-off
 
 input_select:
-  frigate_speak_movie_theme:
-    name: Frigate Speak Movie Theme
-    icon: mdi:movie-open
+  frigate_speak_voice:
+    name: Frigate Speak Voice
+    icon: mdi:account-voice
+    initial: en-US-AriaNeural
     options:
-      - "None"
+      - "en-AU-NatashaNeural"
+      - "en-AU-WilliamNeural"
+      - "en-CA-ClaraNeural"
+      - "en-CA-LiamNeural"
+      - "en-HK-SamNeural"
+      - "en-HK-YanNeural"
+      - "en-IN-NeerjaExpressiveNeural"
+      - "en-IN-NeerjaNeural"
+      - "en-IN-PrabhatNeural"
+      - "en-IE-ConnorNeural"
+      - "en-IE-EmilyNeural"
+      - "en-KE-AsiliaNeural"
+      - "en-KE-ChilembaNeural"
+      - "en-NZ-MitchellNeural"
+      - "en-NZ-MollyNeural"
+      - "en-NG-AbeoNeural"
+      - "en-NG-EzinneNeural"
+      - "en-PH-JamesNeural"
+      - "en-PH-RosaNeural"
+      - "en-SG-LunaNeural"
+      - "en-SG-WayneNeural"
+      - "en-ZA-LeahNeural"
+      - "en-ZA-LukeNeural"
+      - "en-TZ-ElimuNeural"
+      - "en-TZ-ImaniNeural"
+      - "en-GB-LibbyNeural"
+      - "en-GB-MaisieNeural"
+      - "en-GB-RyanNeural"
+      - "en-GB-SoniaNeural"
+      - "en-GB-ThomasNeural"
+      - "en-US-AvaMultilingualNeural"
+      - "en-US-AndrewMultilingualNeural"
+      - "en-US-EmmaMultilingualNeural"
+      - "en-US-BrianMultilingualNeural"
+      - "en-US-AvaNeural"
+      - "en-US-AndrewNeural"
+      - "en-US-EmmaNeural"
+      - "en-US-BrianNeural"
+      - "en-US-AnaNeural"
+      - "en-US-AriaNeural"
+      - "en-US-ChristopherNeural"
+      - "en-US-EricNeural"
+      - "en-US-GuyNeural"
+      - "en-US-JennyNeural"
+      - "en-US-MichelleNeural"
+      - "en-US-RogerNeural"
+      - "en-US-SteffanNeural"
+
+  frigate_speak_theme:
+    name: Frigate Speak Theme
+    icon: mdi:palette
+    initial: Automatic
+    options:
+      - "Automatic"
+      - "Generic"
       - "Back to the Future"
       - "Star Wars"
       - "Star Trek"
@@ -18,3 +73,21 @@ input_select:
       - "Grinch"
       - "The Office"
       - "Harry Potter"
+      - "New Year"
+      - "Christmas"
+      - "Thanksgiving"
+      - "Halloween"
+      - "Labor Day"
+      - "Independence Day"
+      - "Juneteenth"
+      - "Father's Day"
+      - "Pride"
+      - "Memorial Day"
+      - "Mother's Day"
+      - "St. Patrick's Day"
+      - "Easter"
+      - "Valentine's Day"
+      - "Spring"
+      - "Summer"
+      - "Autumn"
+      - "Winter"
