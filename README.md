@@ -57,7 +57,9 @@ each alert.
    camera_name: Front Door
    ```
 
-`tts_entity` is optional and defaults to `tts.nabu_casa_cloud`.
+The card has media player and TTS entity dropdowns populated from your HA
+entities. YAML `tts_entity` and `media_players` are optional defaults; without a
+configured TTS entity it uses `tts.nabu_casa_cloud`.
 
 The card can speak a typed sample phrase or a random phrase from the current
 theme's phrase database. Changing its theme or voice dropdown updates the
