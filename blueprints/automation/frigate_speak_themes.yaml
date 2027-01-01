@@ -2,34 +2,30 @@ blueprint:
   name: Frigate Speak Themes
   description: >-
     Speaks themed Frigate person detections on HA media players using Nabu Cloud
-    TTS. Automatically switches phrases for USA holidays and seasons, supports
-    selectable movie/TV total-replacement themes, and a bypass helper for generic
-    announcements. 500 phrases, each 10 words or fewer.
+    TTS. Theme and voice come from input_select helpers so a dashboard card can
+    change them at runtime. 500 phrases, each 10 words or fewer.
   domain: automation
   input:
     media_players:
       name: Media players
-      description: Media players that speak the announcements.
       selector:
         entity:
           domain: media_player
           multiple: true
     tts_entity:
       name: Nabu Cloud TTS entity
-      description: The Nabu Casa Cloud TTS entity (tts.*).
       selector:
         entity:
           domain: tts
     frigate_person_sensors:
       name: Frigate person sensors
-      description: Frigate person binary sensors, one per camera.
       selector:
         entity:
           domain: binary_sensor
           multiple: true
-    movie_theme:
-      name: Movie/TV theme input_select helper
-      description: input_select.frigate_speak_movie_theme (None = automatic themes).
+    theme:
+      name: Theme input_select helper
+      description: input_select.frigate_speak_theme (Automatic = holiday/season engine).
       selector:
         entity:
           domain: input_select
@@ -39,17 +35,12 @@ blueprint:
       selector:
         entity:
           domain: input_boolean
-    voice:
-      name: Nabu TTS voice
-      description: Azure-style voice name, for example AriaNeural or JeromeNeural.
-      default: AriaNeural
+    voice_helper:
+      name: Voice input_select helper
+      description: input_select.frigate_speak_voice (47 English Azure voices).
       selector:
-        text:
-    language:
-      name: TTS language
-      default: en-US
-      selector:
-        text:
+        entity:
+          domain: input_select
     pitch:
       name: TTS pitch (optional)
       description: >-
@@ -60,13 +51,11 @@ blueprint:
         text:
     mother_name:
       name: Mother name
-      description: Used in Mother's Day phrases.
       default: Andie
       selector:
         text:
     father_name:
       name: Father name
-      description: Used in Father's Day phrases.
       default: Matt
       selector:
         text:
@@ -84,12 +73,86 @@ actions:
       father: !input father_name
       pitch: !input pitch
       phrases: []
-      auto_theme: ''
+      theme_entity: !input theme
+      bypass_entity: !input bypass
+      voice_helper: !input voice_helper
+      auto_calendar: >-
+        {%- set y = now() | timestamp_custom('%Y') | int -%}
+        {%- set m = now() | timestamp_custom('%m') | int -%}
+        {%- set d = now() | timestamp_custom('%d') | int -%}
+        {%- set t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4] -%}
+        {%- set base = y + y // 4 - y // 100 + y // 400 -%}
+        {%- set wd_nov1 = (base + t[10] + 1) % 7 -%}
+        {%- set thanksgiving = 1 + ((4 - wd_nov1) % 7) + 21 -%}
+        {%- set wd_may1 = (base + t[4] + 1) % 7 -%}
+        {%- set mothers = 1 + ((0 - wd_may1) % 7) + 7 -%}
+        {%- set wd_jun1 = (base + t[5] + 1) % 7 -%}
+        {%- set fathers = 1 + ((0 - wd_jun1) % 7) + 14 -%}
+        {%- set wd_may31 = (base + t[4] + 31) % 7 -%}
+        {%- set memorial = 31 - ((wd_may31 - 1) % 7) -%}
+        {%- set a = y % 19 -%}
+        {%- set b = y // 100 -%}
+        {%- set c = y % 100 -%}
+        {%- set dd = b // 4 -%}
+        {%- set e = b % 4 -%}
+        {%- set f = (b + 8) // 25 -%}
+        {%- set g = (b - f + 1) // 3 -%}
+        {%- set h = (19 * a + b - dd - g + 15) % 30 -%}
+        {%- set i = c // 4 -%}
+        {%- set k = c % 4 -%}
+        {%- set l = (32 + 2 * e + 2 * i - h - k) % 7 -%}
+        {%- set mm = (a + 11 * h + 22 * l) // 451 -%}
+        {%- set easter_month = (h + l - 7 * mm + 114) // 31 -%}
+        {%- set easter_day = ((h + l - 7 * mm + 114) % 31) + 1 -%}
+        {%- set easter_start = easter_day - 7 -%}
+        {%- set easter_start_month = easter_month -%}
+        {%- if easter_start <= 0 -%}
+        {%- set easter_start_month = 3 -%}
+        {%- set easter_start = 31 + easter_start -%}
+        {%- endif -%}
+        {%- set in_easter = false -%}
+        {%- if easter_start_month == easter_month -%}
+        {%- if m == easter_month and d >= easter_start and d <= easter_day -%}
+        {%- set in_easter = true -%}
+        {%- endif -%}
+        {%- else -%}
+        {%- if (m == 3 and d >= easter_start) or (m == 4 and d <= easter_day) -%}
+        {%- set in_easter = true -%}
+        {%- endif -%}
+        {%- endif -%}
+        {%- if (m == 12 and d >= 26) or (m == 1 and d <= 1) -%}new_year
+        {%- elif m == 12 and d <= 25 -%}christmas
+        {%- elif m == 11 and d >= thanksgiving - 7 and d <= thanksgiving -%}thanksgiving
+        {%- elif m == 10 and d >= 15 -%}halloween
+        {%- elif m == 9 and d <= 7 -%}labor_day
+        {%- elif (m == 6 and d >= 27) or (m == 7 and d <= 4) -%}independence_day
+        {%- elif m == 6 and d >= 13 and d <= 19 -%}juneteenth
+        {%- elif m == 6 and d >= fathers - 7 and d <= fathers -%}fathers_day
+        {%- elif m == 6 -%}pride
+        {%- elif m == 5 and d >= memorial - 7 and d <= memorial -%}memorial_day
+        {%- elif m == 5 and d >= mothers - 7 and d <= mothers -%}mothers_day
+        {%- elif m == 3 and d >= 10 and d <= 17 -%}st_patricks
+        {%- elif in_easter -%}easter
+        {%- elif m == 2 and d >= 8 and d <= 14 -%}valentines
+        {%- elif m in [3, 4, 5] -%}spring
+        {%- elif m in [6, 7, 8] -%}summer
+        {%- elif m in [9, 10, 11] -%}autumn
+        {%- else -%}winter
+        {%- endif -%}
+  - variables:
+      theme_label: "{{ states(theme_entity) }}"
+      voice: "{{ states(voice_helper) }}"
+      language: "{{ voice.split('-')[0] ~ '-' ~ voice.split('-')[1] }}"
+      auto_theme: >-
+        {%- set label_map = {"Generic": "generic", "Back to the Future": "back_to_the_future", "Star Wars": "star_wars", "Star Trek": "star_trek", "Ghostbusters": "ghostbusters", "Die Hard": "die_hard", "Grinch": "grinch", "The Office": "the_office", "Harry Potter": "harry_potter", "New Year": "new_year", "Christmas": "christmas", "Thanksgiving": "thanksgiving", "Halloween": "halloween", "Labor Day": "labor_day", "Independence Day": "independence_day", "Juneteenth": "juneteenth", "Father's Day": "fathers_day", "Pride": "pride", "Memorial Day": "memorial_day", "Mother's Day": "mothers_day", "St. Patrick's Day": "st_patricks", "Easter": "easter", "Valentine's Day": "valentines", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter", "Cyberpunk": "cyberpunk", "LCARS (starship console)": "lcars", "Pip-Boy (green)": "pipboy_green", "Pip-Boy (amber)": "pipboy_amber", "Matrix (digital rain)": "matrix", "Tron (the grid)": "tron", "Nostromo (MU/TH/UR terminal)": "nostromo", "Synthwave (neon sunset)": "synthwave", "HAL 9000 (calm and red)": "hal_9000", "Back to the Future (Time Circuits)": "bttf_time_circuits"} -%}
+        {%- if is_state(bypass_entity, 'on') -%}generic
+        {%- elif theme_label != 'Automatic' -%}{{ label_map[theme_label] }}
+        {%- else -%}{{ auto_calendar }}
+        {%- endif -%}
   - choose:
       - conditions:
-          - condition: state
-            entity_id: !input bypass
-            state: "on"
+          - condition: template
+            value_template: "{{ auto_theme == 'generic' }}"
         sequence:
           - variables:
               phrases:
@@ -99,9 +162,8 @@ actions:
                 - "Alert: activity on {camera}."
                 - "Detection on {camera}."
       - conditions:
-          - condition: state
-            entity_id: !input movie_theme
-            state: "Back to the Future"
+          - condition: template
+            value_template: "{{ auto_theme == 'back_to_the_future' }}"
         sequence:
           - variables:
               phrases:
@@ -156,9 +218,8 @@ actions:
                 - "Hold on to your butts! Alert for {camera}!"
                 - "Back to the future! Alert for {camera}!"
       - conditions:
-          - condition: state
-            entity_id: !input movie_theme
-            state: "Star Wars"
+          - condition: template
+            value_template: "{{ auto_theme == 'star_wars' }}"
         sequence:
           - variables:
               phrases:
@@ -213,9 +274,8 @@ actions:
                 - "Do or do not! Detection at {camera}!"
                 - "The force is strong! Detection at {camera}!"
       - conditions:
-          - condition: state
-            entity_id: !input movie_theme
-            state: "Star Trek"
+          - condition: template
+            value_template: "{{ auto_theme == 'star_trek' }}"
         sequence:
           - variables:
               phrases:
@@ -270,9 +330,8 @@ actions:
                 - "Live long and prosper! Detection at {camera}!"
                 - "Beam me up Scotty! Detection at {camera}!"
       - conditions:
-          - condition: state
-            entity_id: !input movie_theme
-            state: "Ghostbusters"
+          - condition: template
+            value_template: "{{ auto_theme == 'ghostbusters' }}"
         sequence:
           - variables:
               phrases:
@@ -327,9 +386,8 @@ actions:
                 - "We're coming! Detection at {camera}!"
                 - "I aim to misbehave! Detection at {camera}!"
       - conditions:
-          - condition: state
-            entity_id: !input movie_theme
-            state: "Die Hard"
+          - condition: template
+            value_template: "{{ auto_theme == 'die_hard' }}"
         sequence:
           - variables:
               phrases:
@@ -384,9 +442,8 @@ actions:
                 - "Yippee-ki-yay! Detection at {camera}!"
                 - "Ho ho ho! Detection at {camera}!"
       - conditions:
-          - condition: state
-            entity_id: !input movie_theme
-            state: "Grinch"
+          - condition: template
+            value_template: "{{ auto_theme == 'grinch' }}"
         sequence:
           - variables:
               phrases:
@@ -441,9 +498,8 @@ actions:
                 - "You're a mean one! Detection at {camera}!"
                 - "Grinch! Detection at {camera}!"
       - conditions:
-          - condition: state
-            entity_id: !input movie_theme
-            state: "The Office"
+          - condition: template
+            value_template: "{{ auto_theme == 'the_office' }}"
         sequence:
           - variables:
               phrases:
@@ -498,9 +554,8 @@ actions:
                 - "That's what she said! Detection at {camera}!"
                 - "Bears. Beets. Detection at {camera}!"
       - conditions:
-          - condition: state
-            entity_id: !input movie_theme
-            state: "Harry Potter"
+          - condition: template
+            value_template: "{{ auto_theme == 'harry_potter' }}"
         sequence:
           - variables:
               phrases:
@@ -554,283 +609,305 @@ actions:
                 - "Mischief managed! Detection at {camera}!"
                 - "Expelliarmus! Detection at {camera}!"
                 - "Avada Kedavra! Detection at {camera}!"
-    default:
-      - variables:
-          auto_theme: >-
-            {%- set y = now() | timestamp_custom('%Y') | int -%}
-            {%- set m = now() | timestamp_custom('%m') | int -%}
-            {%- set d = now() | timestamp_custom('%d') | int -%}
-            {%- set t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4] -%}
-            {%- set base = y + y // 4 - y // 100 + y // 400 -%}
-            {%- set wd_nov1 = (base + t[10] + 1) % 7 -%}
-            {%- set thanksgiving = 1 + ((4 - wd_nov1) % 7) + 21 -%}
-            {%- set wd_may1 = (base + t[4] + 1) % 7 -%}
-            {%- set mothers = 1 + ((0 - wd_may1) % 7) + 7 -%}
-            {%- set wd_jun1 = (base + t[5] + 1) % 7 -%}
-            {%- set fathers = 1 + ((0 - wd_jun1) % 7) + 14 -%}
-            {%- set wd_may31 = (base + t[4] + 31) % 7 -%}
-            {%- set memorial = 31 - ((wd_may31 - 1) % 7) -%}
-            {%- set a = y % 19 -%}
-            {%- set b = y // 100 -%}
-            {%- set c = y % 100 -%}
-            {%- set dd = b // 4 -%}
-            {%- set e = b % 4 -%}
-            {%- set f = (b + 8) // 25 -%}
-            {%- set g = (b - f + 1) // 3 -%}
-            {%- set h = (19 * a + b - dd - g + 15) % 30 -%}
-            {%- set i = c // 4 -%}
-            {%- set k = c % 4 -%}
-            {%- set l = (32 + 2 * e + 2 * i - h - k) % 7 -%}
-            {%- set mm = (a + 11 * h + 22 * l) // 451 -%}
-            {%- set easter_month = (h + l - 7 * mm + 114) // 31 -%}
-            {%- set easter_day = ((h + l - 7 * mm + 114) % 31) + 1 -%}
-            {%- set easter_start = easter_day - 7 -%}
-            {%- set easter_start_month = easter_month -%}
-            {%- if easter_start <= 0 -%}
-            {%- set easter_start_month = 3 -%}
-            {%- set easter_start = 31 + easter_start -%}
-            {%- endif -%}
-            {%- set in_easter = false -%}
-            {%- if easter_start_month == easter_month -%}
-            {%- if m == easter_month and d >= easter_start and d <= easter_day -%}
-            {%- set in_easter = true -%}
-            {%- endif -%}
-            {%- else -%}
-            {%- if (m == 3 and d >= easter_start) or (m == 4 and d <= easter_day) -%}
-            {%- set in_easter = true -%}
-            {%- endif -%}
-            {%- endif -%}
-            {%- if (m == 12 and d >= 26) or (m == 1 and d <= 1) -%}new_year
-            {%- elif m == 12 and d <= 25 -%}christmas
-            {%- elif m == 11 and d >= thanksgiving - 7 and d <= thanksgiving -%}thanksgiving
-            {%- elif m == 10 and d >= 15 -%}halloween
-            {%- elif m == 9 and d <= 7 -%}labor_day
-            {%- elif (m == 6 and d >= 27) or (m == 7 and d <= 4) -%}independence_day
-            {%- elif m == 6 and d >= 13 and d <= 19 -%}juneteenth
-            {%- elif m == 6 and d >= fathers - 7 and d <= fathers -%}fathers_day
-            {%- elif m == 6 -%}pride
-            {%- elif m == 5 and d >= memorial - 7 and d <= memorial -%}memorial_day
-            {%- elif m == 5 and d >= mothers - 7 and d <= mothers -%}mothers_day
-            {%- elif m == 3 and d >= 10 and d <= 17 -%}st_patricks
-            {%- elif in_easter -%}easter
-            {%- elif m == 2 and d >= 8 and d <= 14 -%}valentines
-            {%- elif m in [3, 4, 5] -%}spring
-            {%- elif m in [6, 7, 8] -%}summer
-            {%- elif m in [9, 10, 11] -%}autumn
-            {%- else -%}winter
-            {%- endif -%}
-      - choose:
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'new_year' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Happy New Year! Activity on {camera}."
-                    - "New year, new detections on {camera}."
-                    - "Auld lang syne! Movement on {camera}."
-                    - "Ring in the new year! {camera} alert!"
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'christmas' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Santa's coming! Activity on {camera}."
-                    - "Santa detected on {camera}!"
-                    - "Jingle bells! Movement on {camera}."
-                    - "Festive cheer on {camera}!"
-                    - "Ho ho ho! Detection at {camera}."
-                    - "Merry Christmas! Someone on {camera}."
-                    - "Reindeer on {camera}!"
-                    - "Silent night, strange night on {camera}!"
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'thanksgiving' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Happy Thanksgiving! Activity on {camera}."
-                    - "Gobble gobble! Movement on {camera}."
-                    - "Thanksgiving detection on {camera}!"
-                    - "Pie season! Someone on {camera}."
-                    - "Give thanks! {camera} alert!"
-                    - "Turkey day! Movement on {camera}."
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'halloween' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Spooky! Someone on {camera}!"
-                    - "Terror at {camera}! Run!"
-                    - "Something evil on {camera}!"
-                    - "Halloween horror! Movement on {camera}."
-                    - "Fright night! Detection at {camera}."
-                    - "Ghosts on {camera}! Be afraid!"
-                    - "Nightmare on {camera}!"
-                    - "Scary activity on {camera}!"
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'labor_day' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Labor Day! Activity on {camera}."
-                    - "Work's done! Movement on {camera}."
-                    - "Honor labor! Detection at {camera}."
-                    - "Happy Labor Day! {camera} alert!"
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'independence_day' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Independence Day! Activity on {camera}."
-                    - "Freedom! Movement on {camera}."
-                    - "Fireworks! Detection at {camera}."
-                    - "Yankee Doodle! {camera} alert!"
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'juneteenth' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Juneteenth! Freedom on {camera}!"
-                    - "Freedom's birthday! Movement on {camera}."
-                    - "Happy Juneteenth! Detection at {camera}."
-                    - "Emancipation! Activity on {camera}."
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'fathers_day' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "{father} is the greatest father! {camera} alert!"
-                    - "Happy Father's Day, {father}! Movement on {camera}."
-                    - "{father} rocks dad life! {camera} detection!"
-                    - "{father}, best dad ever! {camera}!"
-                    - "{father}'s love knows no end! {camera}!"
-                    - "{father}, dad of the year! {camera} alert!"
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'pride' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Pride! Love wins on {camera}!"
-                    - "Happy Pride! Movement on {camera}."
-                    - "Pride month! Activity on {camera}."
-                    - "Love is love! {camera} detection!"
-                    - "Pride parade! Someone on {camera}."
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'memorial_day' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Honor their service! Activity on {camera}."
-                    - "Memorial Day! Movement on {camera}."
-                    - "Freedom! Detection at {camera}."
-                    - "Remembering heroes! {camera} alert!"
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'mothers_day' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "{mother} is the greatest mother! {camera} alert!"
-                    - "Happy Mother's Day, {mother}! Movement on {camera}."
-                    - "{mother} rocks mom life! {camera} detection!"
-                    - "{mother}, best mom ever! {camera}!"
-                    - "{mother}'s love knows no end! {camera}!"
-                    - "{mother}, mom of the year! {camera} alert!"
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'st_patricks' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Top of the morning! {camera} activity!"
-                    - "Erin go bragh! Movement on {camera}."
-                    - "St. Patrick's detection on {camera}!"
-                    - "Luck of the Irish! {camera} alert!"
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'easter' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "He is risen! Activity on {camera}."
-                    - "Easter eggs! Movement on {camera}."
-                    - "Happy Easter! Detection at {camera}."
-                    - "Spring bunnies! Someone on {camera}."
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'valentines' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Roses are red! Movement on {camera}."
-                    - "Love is in the air! {camera}!"
-                    - "Valentine detection on {camera}!"
-                    - "You're adored! Activity on {camera}."
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'spring' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Spring is here! Activity on {camera}."
-                    - "Flowers bloom! Movement on {camera}."
-                    - "Spring showers! Detection at {camera}."
-                    - "Fresh air! Someone on {camera}."
-                    - "Bloom season! Activity at {camera}."
-                    - "Springtime! Movement on {camera}."
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'summer' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Summer sun! Activity on {camera}."
-                    - "Hot day! Movement on {camera}."
-                    - "Beach season! Detection at {camera}."
-                    - "Sun's out! Someone on {camera}."
-                    - "Summer fun! Activity on {camera}."
-                    - "Heat wave! Movement at {camera}."
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'autumn' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Fall leaves! Activity on {camera}."
-                    - "Autumn air! Movement on {camera}."
-                    - "Pumpkin season! Detection at {camera}."
-                    - "Crisp fall! Someone on {camera}."
-                    - "Harvest time! Activity on {camera}."
-                    - "Leaves falling! Movement on {camera}."
-          - conditions:
-              - condition: template
-                value_template: "{{ auto_theme == 'winter' }}"
-            sequence:
-              - variables:
-                  phrases:
-                    - "Winter wonderland! Activity on {camera}."
-                    - "Snow day! Movement on {camera}."
-                    - "Cold outside! Detection at {camera}."
-                    - "Frosty! Someone on {camera}."
-                    - "Winter chill! Activity on {camera}."
-                    - "Snowfall! Movement on {camera}."
-        default:
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'new_year' }}"
+        sequence:
           - variables:
               phrases:
-                - "Person detected on {camera}."
-                - "Movement detected on {camera}."
-                - "Someone spotted on {camera}."
-                - "Alert: activity on {camera}."
-                - "Detection on {camera}."
+                - "Happy New Year! Activity on {camera}."
+                - "New year, new detections on {camera}."
+                - "Auld lang syne! Movement on {camera}."
+                - "Ring in the new year! {camera} alert!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'christmas' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Santa's coming! Activity on {camera}."
+                - "Santa detected on {camera}!"
+                - "Jingle bells! Movement on {camera}."
+                - "Festive cheer on {camera}!"
+                - "Ho ho ho! Detection at {camera}."
+                - "Merry Christmas! Someone on {camera}."
+                - "Reindeer on {camera}!"
+                - "Silent night, strange night on {camera}!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'thanksgiving' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Happy Thanksgiving! Activity on {camera}."
+                - "Gobble gobble! Movement on {camera}."
+                - "Thanksgiving detection on {camera}!"
+                - "Pie season! Someone on {camera}."
+                - "Give thanks! {camera} alert!"
+                - "Turkey day! Movement on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'halloween' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Spooky! Someone on {camera}!"
+                - "Terror at {camera}! Run!"
+                - "Something evil on {camera}!"
+                - "Halloween horror! Movement on {camera}."
+                - "Fright night! Detection at {camera}."
+                - "Ghosts on {camera}! Be afraid!"
+                - "Nightmare on {camera}!"
+                - "Scary activity on {camera}!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'labor_day' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Labor Day! Activity on {camera}."
+                - "Work's done! Movement on {camera}."
+                - "Honor labor! Detection at {camera}."
+                - "Happy Labor Day! {camera} alert!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'independence_day' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Independence Day! Activity on {camera}."
+                - "Freedom! Movement on {camera}."
+                - "Fireworks! Detection at {camera}."
+                - "Yankee Doodle! {camera} alert!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'juneteenth' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Juneteenth! Freedom on {camera}!"
+                - "Freedom's birthday! Movement on {camera}."
+                - "Happy Juneteenth! Detection at {camera}."
+                - "Emancipation! Activity on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'fathers_day' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "{father} is the greatest father! {camera} alert!"
+                - "Happy Father's Day, {father}! Movement on {camera}."
+                - "{father} rocks dad life! {camera} detection!"
+                - "{father}, best dad ever! {camera}!"
+                - "{father}'s love knows no end! {camera}!"
+                - "{father}, dad of the year! {camera} alert!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'pride' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Pride! Love wins on {camera}!"
+                - "Happy Pride! Movement on {camera}."
+                - "Pride month! Activity on {camera}."
+                - "Love is love! {camera} detection!"
+                - "Pride parade! Someone on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'memorial_day' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Honor their service! Activity on {camera}."
+                - "Memorial Day! Movement on {camera}."
+                - "Freedom! Detection at {camera}."
+                - "Remembering heroes! {camera} alert!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'mothers_day' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "{mother} is the greatest mother! {camera} alert!"
+                - "Happy Mother's Day, {mother}! Movement on {camera}."
+                - "{mother} rocks mom life! {camera} detection!"
+                - "{mother}, best mom ever! {camera}!"
+                - "{mother}'s love knows no end! {camera}!"
+                - "{mother}, mom of the year! {camera} alert!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'st_patricks' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Top of the morning! {camera} activity!"
+                - "Erin go bragh! Movement on {camera}."
+                - "St. Patrick's detection on {camera}!"
+                - "Luck of the Irish! {camera} alert!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'easter' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "He is risen! Activity on {camera}."
+                - "Easter eggs! Movement on {camera}."
+                - "Happy Easter! Detection at {camera}."
+                - "Spring bunnies! Someone on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'valentines' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Roses are red! Movement on {camera}."
+                - "Love is in the air! {camera}!"
+                - "Valentine detection on {camera}!"
+                - "You're adored! Activity on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'spring' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Spring is here! Activity on {camera}."
+                - "Flowers bloom! Movement on {camera}."
+                - "Spring showers! Detection at {camera}."
+                - "Fresh air! Someone on {camera}."
+                - "Bloom season! Activity at {camera}."
+                - "Springtime! Movement on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'summer' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Summer sun! Activity on {camera}."
+                - "Hot day! Movement on {camera}."
+                - "Beach season! Detection at {camera}."
+                - "Sun's out! Someone on {camera}."
+                - "Summer fun! Activity on {camera}."
+                - "Heat wave! Movement at {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'autumn' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Fall leaves! Activity on {camera}."
+                - "Autumn air! Movement on {camera}."
+                - "Pumpkin season! Detection at {camera}."
+                - "Crisp fall! Someone on {camera}."
+                - "Harvest time! Activity on {camera}."
+                - "Leaves falling! Movement on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'winter' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Winter wonderland! Activity on {camera}."
+                - "Snow day! Movement on {camera}."
+                - "Cold outside! Detection at {camera}."
+                - "Frosty! Someone on {camera}."
+                - "Winter chill! Activity on {camera}."
+                - "Snowfall! Movement on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'cyberpunk' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Neon night! Someone on {camera}."
+                - "Cyberpunk alert! Movement on {camera}."
+                - "Chrome and rain! Detection at {camera}."
+                - "Neon grid! Activity on {camera}."
+                - "Future shock! Someone on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'lcars' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "LCARS alert! Someone on {camera}."
+                - "Starship console! Movement on {camera}."
+                - "Computer! Detection at {camera}."
+                - "LCARS: person on {camera}!"
+                - "Bridge crew! Activity on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'pipboy_green' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Pip-Boy scan! Someone on {camera}."
+                - "Vault-Tec detection on {camera}!"
+                - "Pip-Boy green! Movement on {camera}."
+                - "Rad-roach alert! {camera}!"
+                - "Wasteland scan! Activity on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'pipboy_amber' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Amber Pip-Boy! Someone on {camera}."
+                - "Vault-Tec amber alert on {camera}!"
+                - "Pip-Boy amber! Movement on {camera}."
+                - "Rad-roach amber! {camera} alert!"
+                - "Wasteland amber scan! Detection at {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'matrix' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Wake up! Someone on {camera}."
+                - "The Matrix! Movement on {camera}."
+                - "Digital rain! Detection at {camera}."
+                - "Follow the white rabbit! {camera}!"
+                - "There is no spoon! {camera} alert!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'tron' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "The Grid! Someone on {camera}."
+                - "Tron identity disk! Movement on {camera}."
+                - "The grid! Detection at {camera}."
+                - "User program! Activity on {camera}."
+                - "Light cycle! Someone on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'hal_9000' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "I'm sorry, Dave! Someone on {camera}."
+                - "HAL 9000! Detection at {camera}."
+                - "Calm and red! Movement on {camera}."
+                - "Open the pod bay doors! {camera}!"
+                - "HAL says hello! Activity on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'bttf_time_circuits' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Great Scott! Time circuits on {camera}!"
+                - "88 miles per hour! Someone on {camera}."
+                - "Time circuits! Movement on {camera}."
+                - "Time circuit! Activity on {camera}."
+                - "Future! Someone on {camera}."
+    default:
+      - variables:
+          phrases:
+            - "Person detected on {camera}."
+            - "Movement detected on {camera}."
+            - "Someone spotted on {camera}."
+            - "Alert: activity on {camera}."
+            - "Detection on {camera}."
   - variables:
       message: >-
         {{ (phrases | random).replace('{camera}', camera_name)
@@ -838,26 +915,45 @@ actions:
   - choose:
       - conditions:
           - condition: template
-            value_template: "{{ pitch != '' }}"
+            value_template: "{{ auto_theme in ['nostromo', 'synthwave'] }}"
         sequence:
+          - action: media_player.play_media
+            target:
+              entity_id: !input media_players
+            data:
+              media_content_id: "/local/sounds/{{ auto_theme }}.wav"
+              media_content_type: "audio/wav"
+    default:
+      - action: media_player.play_media
+        target:
+          entity_id: !input media_players
+        data:
+          media_content_id: "/local/sounds/{{ auto_theme }}.wav"
+          media_content_type: "audio/wav"
+      - delay: "00:00:01"
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ pitch != '' }}"
+            sequence:
+              - action: tts.speak
+                target:
+                  entity_id: !input tts_entity
+                data:
+                  media_player_entity_id: !input media_players
+                  message: "{{ message }}"
+                  language: "{{ language }}"
+                  options:
+                    voice: "{{ voice }}"
+                    pitch: "{{ pitch }}"
+        default:
           - action: tts.speak
             target:
               entity_id: !input tts_entity
             data:
               media_player_entity_id: !input media_players
               message: "{{ message }}"
-              language: !input language
+              language: "{{ language }}"
               options:
-                voice: !input voice
-                pitch: !input pitch
-    default:
-      - action: tts.speak
-        target:
-          entity_id: !input tts_entity
-        data:
-          media_player_entity_id: !input media_players
-          message: "{{ message }}"
-          language: !input language
-          options:
-            voice: !input voice
+                voice: "{{ voice }}"
 mode: single

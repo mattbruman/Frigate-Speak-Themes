@@ -1,0 +1,84 @@
+# Merge into configuration.yaml (or an included template sensors file), then restart HA.
+template:
+  - sensor:
+      - name: Frigate Speak Theme
+        unique_id: frigate_speak_theme
+        state: >-
+          {%- set label_map = {"Generic": "generic", "Back to the Future": "back_to_the_future", "Star Wars": "star_wars", "Star Trek": "star_trek", "Ghostbusters": "ghostbusters", "Die Hard": "die_hard", "Grinch": "grinch", "The Office": "the_office", "Harry Potter": "harry_potter", "New Year": "new_year", "Christmas": "christmas", "Thanksgiving": "thanksgiving", "Halloween": "halloween", "Labor Day": "labor_day", "Independence Day": "independence_day", "Juneteenth": "juneteenth", "Father's Day": "fathers_day", "Pride": "pride", "Memorial Day": "memorial_day", "Mother's Day": "mothers_day", "St. Patrick's Day": "st_patricks", "Easter": "easter", "Valentine's Day": "valentines", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter", "Cyberpunk": "cyberpunk", "LCARS (starship console)": "lcars", "Pip-Boy (green)": "pipboy_green", "Pip-Boy (amber)": "pipboy_amber", "Matrix (digital rain)": "matrix", "Tron (the grid)": "tron", "Nostromo (MU/TH/UR terminal)": "nostromo", "Synthwave (neon sunset)": "synthwave", "HAL 9000 (calm and red)": "hal_9000", "Back to the Future (Time Circuits)": "bttf_time_circuits"} -%}
+          {%- if is_state('input_boolean.frigate_speak_bypass', 'on') -%}generic
+          {%- elif states('input_select.frigate_speak_theme') != 'Automatic' -%}{{ label_map[states('input_select.frigate_speak_theme')] }}
+          {%- else -%}
+          {%- set y = now() | timestamp_custom('%Y') | int -%}
+          {%- set m = now() | timestamp_custom('%m') | int -%}
+          {%- set d = now() | timestamp_custom('%d') | int -%}
+          {%- set t = [0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4] -%}
+          {%- set base = y + y // 4 - y // 100 + y // 400 -%}
+          {%- set wd_nov1 = (base + t[10] + 1) % 7 -%}
+          {%- set thanksgiving = 1 + ((4 - wd_nov1) % 7) + 21 -%}
+          {%- set wd_may1 = (base + t[4] + 1) % 7 -%}
+          {%- set mothers = 1 + ((0 - wd_may1) % 7) + 7 -%}
+          {%- set wd_jun1 = (base + t[5] + 1) % 7 -%}
+          {%- set fathers = 1 + ((0 - wd_jun1) % 7) + 14 -%}
+          {%- set wd_may31 = (base + t[4] + 31) % 7 -%}
+          {%- set memorial = 31 - ((wd_may31 - 1) % 7) -%}
+          {%- set a = y % 19 -%}
+          {%- set b = y // 100 -%}
+          {%- set c = y % 100 -%}
+          {%- set dd = b // 4 -%}
+          {%- set e = b % 4 -%}
+          {%- set f = (b + 8) // 25 -%}
+          {%- set g = (b - f + 1) // 3 -%}
+          {%- set h = (19 * a + b - dd - g + 15) % 30 -%}
+          {%- set i = c // 4 -%}
+          {%- set k = c % 4 -%}
+          {%- set l = (32 + 2 * e + 2 * i - h - k) % 7 -%}
+          {%- set mm = (a + 11 * h + 22 * l) // 451 -%}
+          {%- set easter_month = (h + l - 7 * mm + 114) // 31 -%}
+          {%- set easter_day = ((h + l - 7 * mm + 114) % 31) + 1 -%}
+          {%- set easter_start = easter_day - 7 -%}
+          {%- set easter_start_month = easter_month -%}
+          {%- if easter_start <= 0 -%}
+          {%- set easter_start_month = 3 -%}
+          {%- set easter_start = 31 + easter_start -%}
+          {%- endif -%}
+          {%- set in_easter = false -%}
+          {%- if easter_start_month == easter_month -%}
+          {%- if m == easter_month and d >= easter_start and d <= easter_day -%}
+          {%- set in_easter = true -%}
+          {%- endif -%}
+          {%- else -%}
+          {%- if (m == 3 and d >= easter_start) or (m == 4 and d <= easter_day) -%}
+          {%- set in_easter = true -%}
+          {%- endif -%}
+          {%- endif -%}
+          {%- if (m == 12 and d >= 26) or (m == 1 and d <= 1) -%}new_year
+          {%- elif m == 12 and d <= 25 -%}christmas
+          {%- elif m == 11 and d >= thanksgiving - 7 and d <= thanksgiving -%}thanksgiving
+          {%- elif m == 10 and d >= 15 -%}halloween
+          {%- elif m == 9 and d <= 7 -%}labor_day
+          {%- elif (m == 6 and d >= 27) or (m == 7 and d <= 4) -%}independence_day
+          {%- elif m == 6 and d >= 13 and d <= 19 -%}juneteenth
+          {%- elif m == 6 and d >= fathers - 7 and d <= fathers -%}fathers_day
+          {%- elif m == 6 -%}pride
+          {%- elif m == 5 and d >= memorial - 7 and d <= memorial -%}memorial_day
+          {%- elif m == 5 and d >= mothers - 7 and d <= mothers -%}mothers_day
+          {%- elif m == 3 and d >= 10 and d <= 17 -%}st_patricks
+          {%- elif in_easter -%}easter
+          {%- elif m == 2 and d >= 8 and d <= 14 -%}valentines
+          {%- elif m in [3, 4, 5] -%}spring
+          {%- elif m in [6, 7, 8] -%}summer
+          {%- elif m in [9, 10, 11] -%}autumn
+          {%- else -%}winter
+          {%- endif -%}
+          {%- endif -%}
+        attributes:
+          voice: "{{ states('input_select.frigate_speak_voice') }}"
+          theme_selection: "{{ states('input_select.frigate_speak_theme') }}"
+          bypass: "{{ is_state('input_boolean.frigate_speak_bypass', 'on') }}"
+      - name: Frigate Speak Theme Text
+        unique_id: frigate_speak_theme_text
+        state: >-
+          {%- set id_to_label = {"generic": "Generic", "back_to_the_future": "Back to the Future", "star_wars": "Star Wars", "star_trek": "Star Trek", "ghostbusters": "Ghostbusters", "die_hard": "Die Hard", "grinch": "Grinch", "the_office": "The Office", "harry_potter": "Harry Potter", "new_year": "New Year", "christmas": "Christmas", "thanksgiving": "Thanksgiving", "halloween": "Halloween", "labor_day": "Labor Day", "independence_day": "Independence Day", "juneteenth": "Juneteenth", "fathers_day": "Father's Day", "pride": "Pride", "memorial_day": "Memorial Day", "mothers_day": "Mother's Day", "st_patricks": "St. Patrick's Day", "easter": "Easter", "valentines": "Valentine's Day", "spring": "Spring", "summer": "Summer", "autumn": "Autumn", "winter": "Winter", "cyberpunk": "Cyberpunk", "lcars": "LCARS (starship console)", "pipboy_green": "Pip-Boy (green)", "pipboy_amber": "Pip-Boy (amber)", "matrix": "Matrix (digital rain)", "tron": "Tron (the grid)", "nostromo": "Nostromo (MU/TH/UR terminal)", "synthwave": "Synthwave (neon sunset)", "hal_9000": "HAL 9000 (calm and red)", "bttf_time_circuits": "Back to the Future (Time Circuits)"} -%}
+          {{ id_to_label[states('sensor.frigate_speak_theme')] }}
+        attributes:
+          selection: "{{ states('input_select.frigate_speak_theme') }}"
