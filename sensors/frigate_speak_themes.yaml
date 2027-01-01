@@ -4,7 +4,7 @@ template:
       - name: Frigate Speak Theme
         unique_id: frigate_speak_theme
         state: >-
-          {%- set label_map = {"Generic": "generic", "Back to the Future": "back_to_the_future", "Star Wars": "star_wars", "Star Trek": "star_trek", "Ghostbusters": "ghostbusters", "Die Hard": "die_hard", "Grinch": "grinch", "The Office": "the_office", "Harry Potter": "harry_potter", "New Year": "new_year", "Christmas": "christmas", "Thanksgiving": "thanksgiving", "Halloween": "halloween", "Labor Day": "labor_day", "Independence Day": "independence_day", "Juneteenth": "juneteenth", "Father's Day": "fathers_day", "Pride": "pride", "Memorial Day": "memorial_day", "Mother's Day": "mothers_day", "St. Patrick's Day": "st_patricks", "Easter": "easter", "Valentine's Day": "valentines", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter"} -%}
+          {%- set label_map = {"Generic": "generic", "Back to the Future": "back_to_the_future", "Star Wars": "star_wars", "Star Trek": "star_trek", "Ghostbusters": "ghostbusters", "Die Hard": "die_hard", "Grinch": "grinch", "The Office": "the_office", "Harry Potter": "harry_potter", "New Year": "new_year", "Christmas": "christmas", "Thanksgiving": "thanksgiving", "Halloween": "halloween", "Labor Day": "labor_day", "Independence Day": "independence_day", "Juneteenth": "juneteenth", "Father's Day": "fathers_day", "Pride": "pride", "Memorial Day": "memorial_day", "Mother's Day": "mothers_day", "St. Patrick's Day": "st_patricks", "Easter": "easter", "Valentine's Day": "valentines", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter", "Cyberpunk": "cyberpunk", "LCARS (starship console)": "lcars", "Pip-Boy (green)": "pipboy_green", "Pip-Boy (amber)": "pipboy_amber", "Matrix (digital rain)": "matrix", "Tron (the grid)": "tron", "Nostromo (MU/TH/UR terminal)": "nostromo", "Synthwave (neon sunset)": "synthwave", "HAL 9000 (calm and red)": "hal_9000", "Back to the Future (Time Circuits)": "bttf_time_circuits"} -%}
           {%- if is_state('input_boolean.frigate_speak_bypass', 'on') -%}generic
           {%- elif states('input_select.frigate_speak_theme') != 'Automatic' -%}{{ label_map[states('input_select.frigate_speak_theme')] }}
           {%- else -%}
@@ -75,3 +75,10 @@ template:
           voice: "{{ states('input_select.frigate_speak_voice') }}"
           theme_selection: "{{ states('input_select.frigate_speak_theme') }}"
           bypass: "{{ is_state('input_boolean.frigate_speak_bypass', 'on') }}"
+      - name: Frigate Speak Theme Text
+        unique_id: frigate_speak_theme_text
+        state: >-
+          {%- set id_to_label = {"generic": "Generic", "back_to_the_future": "Back to the Future", "star_wars": "Star Wars", "star_trek": "Star Trek", "ghostbusters": "Ghostbusters", "die_hard": "Die Hard", "grinch": "Grinch", "the_office": "The Office", "harry_potter": "Harry Potter", "new_year": "New Year", "christmas": "Christmas", "thanksgiving": "Thanksgiving", "halloween": "Halloween", "labor_day": "Labor Day", "independence_day": "Independence Day", "juneteenth": "Juneteenth", "fathers_day": "Father's Day", "pride": "Pride", "memorial_day": "Memorial Day", "mothers_day": "Mother's Day", "st_patricks": "St. Patrick's Day", "easter": "Easter", "valentines": "Valentine's Day", "spring": "Spring", "summer": "Summer", "autumn": "Autumn", "winter": "Winter", "cyberpunk": "Cyberpunk", "lcars": "LCARS (starship console)", "pipboy_green": "Pip-Boy (green)", "pipboy_amber": "Pip-Boy (amber)", "matrix": "Matrix (digital rain)", "tron": "Tron (the grid)", "nostromo": "Nostromo (MU/TH/UR terminal)", "synthwave": "Synthwave (neon sunset)", "hal_9000": "HAL 9000 (calm and red)", "bttf_time_circuits": "Back to the Future (Time Circuits)"} -%}
+          {{ id_to_label[states('sensor.frigate_speak_theme')] }}
+        attributes:
+          selection: "{{ states('input_select.frigate_speak_theme') }}"

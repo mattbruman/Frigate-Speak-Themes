@@ -144,7 +144,7 @@ actions:
       voice: "{{ states(voice_helper) }}"
       language: "{{ voice.split('-')[0] ~ '-' ~ voice.split('-')[1] }}"
       auto_theme: >-
-        {%- set label_map = {"Generic": "generic", "Back to the Future": "back_to_the_future", "Star Wars": "star_wars", "Star Trek": "star_trek", "Ghostbusters": "ghostbusters", "Die Hard": "die_hard", "Grinch": "grinch", "The Office": "the_office", "Harry Potter": "harry_potter", "New Year": "new_year", "Christmas": "christmas", "Thanksgiving": "thanksgiving", "Halloween": "halloween", "Labor Day": "labor_day", "Independence Day": "independence_day", "Juneteenth": "juneteenth", "Father's Day": "fathers_day", "Pride": "pride", "Memorial Day": "memorial_day", "Mother's Day": "mothers_day", "St. Patrick's Day": "st_patricks", "Easter": "easter", "Valentine's Day": "valentines", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter"} -%}
+        {%- set label_map = {"Generic": "generic", "Back to the Future": "back_to_the_future", "Star Wars": "star_wars", "Star Trek": "star_trek", "Ghostbusters": "ghostbusters", "Die Hard": "die_hard", "Grinch": "grinch", "The Office": "the_office", "Harry Potter": "harry_potter", "New Year": "new_year", "Christmas": "christmas", "Thanksgiving": "thanksgiving", "Halloween": "halloween", "Labor Day": "labor_day", "Independence Day": "independence_day", "Juneteenth": "juneteenth", "Father's Day": "fathers_day", "Pride": "pride", "Memorial Day": "memorial_day", "Mother's Day": "mothers_day", "St. Patrick's Day": "st_patricks", "Easter": "easter", "Valentine's Day": "valentines", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter", "Cyberpunk": "cyberpunk", "LCARS (starship console)": "lcars", "Pip-Boy (green)": "pipboy_green", "Pip-Boy (amber)": "pipboy_amber", "Matrix (digital rain)": "matrix", "Tron (the grid)": "tron", "Nostromo (MU/TH/UR terminal)": "nostromo", "Synthwave (neon sunset)": "synthwave", "HAL 9000 (calm and red)": "hal_9000", "Back to the Future (Time Circuits)": "bttf_time_circuits"} -%}
         {%- if is_state(bypass_entity, 'on') -%}generic
         {%- elif theme_label != 'Automatic' -%}{{ label_map[theme_label] }}
         {%- else -%}{{ auto_calendar }}
@@ -812,6 +812,94 @@ actions:
                 - "Frosty! Someone on {camera}."
                 - "Winter chill! Activity on {camera}."
                 - "Snowfall! Movement on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'cyberpunk' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Neon night! Someone on {camera}."
+                - "Cyberpunk alert! Movement on {camera}."
+                - "Chrome and rain! Detection at {camera}."
+                - "Neon grid! Activity on {camera}."
+                - "Future shock! Someone on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'lcars' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "LCARS alert! Someone on {camera}."
+                - "Starship console! Movement on {camera}."
+                - "Computer! Detection at {camera}."
+                - "LCARS: person on {camera}!"
+                - "Bridge crew! Activity on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'pipboy_green' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Pip-Boy scan! Someone on {camera}."
+                - "Vault-Tec detection on {camera}!"
+                - "Pip-Boy green! Movement on {camera}."
+                - "Rad-roach alert! {camera}!"
+                - "Wasteland scan! Activity on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'pipboy_amber' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Amber Pip-Boy! Someone on {camera}."
+                - "Vault-Tec amber alert on {camera}!"
+                - "Pip-Boy amber! Movement on {camera}."
+                - "Rad-roach amber! {camera} alert!"
+                - "Wasteland amber scan! Detection at {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'matrix' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Wake up! Someone on {camera}."
+                - "The Matrix! Movement on {camera}."
+                - "Digital rain! Detection at {camera}."
+                - "Follow the white rabbit! {camera}!"
+                - "There is no spoon! {camera} alert!"
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'tron' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "The Grid! Someone on {camera}."
+                - "Tron identity disk! Movement on {camera}."
+                - "The grid! Detection at {camera}."
+                - "User program! Activity on {camera}."
+                - "Light cycle! Someone on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'hal_9000' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "I'm sorry, Dave! Someone on {camera}."
+                - "HAL 9000! Detection at {camera}."
+                - "Calm and red! Movement on {camera}."
+                - "Open the pod bay doors! {camera}!"
+                - "HAL says hello! Activity on {camera}."
+      - conditions:
+          - condition: template
+            value_template: "{{ auto_theme == 'bttf_time_circuits' }}"
+        sequence:
+          - variables:
+              phrases:
+                - "Great Scott! Time circuits on {camera}!"
+                - "88 miles per hour! Someone on {camera}."
+                - "Time circuits! Movement on {camera}."
+                - "Time circuit! Activity on {camera}."
+                - "Future! Someone on {camera}."
     default:
       - variables:
           phrases:
@@ -827,8 +915,38 @@ actions:
   - choose:
       - conditions:
           - condition: template
-            value_template: "{{ pitch != '' }}"
+            value_template: "{{ auto_theme in ['nostromo', 'synthwave'] }}"
         sequence:
+          - action: media_player.play_media
+            target:
+              entity_id: !input media_players
+            data:
+              media_content_id: "/local/sounds/{{ auto_theme }}.wav"
+              media_content_type: "audio/wav"
+    default:
+      - action: media_player.play_media
+        target:
+          entity_id: !input media_players
+        data:
+          media_content_id: "/local/sounds/{{ auto_theme }}.wav"
+          media_content_type: "audio/wav"
+      - delay: "00:00:01"
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ pitch != '' }}"
+            sequence:
+              - action: tts.speak
+                target:
+                  entity_id: !input tts_entity
+                data:
+                  media_player_entity_id: !input media_players
+                  message: "{{ message }}"
+                  language: "{{ language }}"
+                  options:
+                    voice: "{{ voice }}"
+                    pitch: "{{ pitch }}"
+        default:
           - action: tts.speak
             target:
               entity_id: !input tts_entity
@@ -838,15 +956,4 @@ actions:
               language: "{{ language }}"
               options:
                 voice: "{{ voice }}"
-                pitch: "{{ pitch }}"
-    default:
-      - action: tts.speak
-        target:
-          entity_id: !input tts_entity
-        data:
-          media_player_entity_id: !input media_players
-          message: "{{ message }}"
-          language: "{{ language }}"
-          options:
-            voice: "{{ voice }}"
 mode: single
