@@ -6,9 +6,8 @@ const SOUND_ONLY = ["nostromo", "synthwave"];
 
 class FrigateSpeakThemesCard extends HTMLElement {
   setConfig(config) {
-    if (!config.tts_entity) throw new Error('tts_entity is required');
     this.config = {
-      tts_entity: config.tts_entity,
+      tts_entity: config.tts_entity || 'tts.nabu_casa_cloud',
       media_players: config.media_players || [],
       camera_name: config.camera_name || 'Front Door',
       mother_name: config.mother_name || 'Andie',
