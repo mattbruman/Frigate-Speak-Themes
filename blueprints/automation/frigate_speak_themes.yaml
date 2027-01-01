@@ -142,6 +142,7 @@ actions:
   - variables:
       theme_label: "{{ states(theme_entity) }}"
       voice: "{{ states(voice_helper) }}"
+      voice_name: "{{ voice.split('-')[-1] }}"
       language: "{{ voice.split('-')[0] ~ '-' ~ voice.split('-')[1] }}"
       auto_theme: >-
         {%- set label_map = {"Generic": "generic", "Back to the Future": "back_to_the_future", "Star Wars": "star_wars", "Star Trek": "star_trek", "Ghostbusters": "ghostbusters", "Die Hard": "die_hard", "Grinch": "grinch", "The Office": "the_office", "Harry Potter": "harry_potter", "New Year": "new_year", "Christmas": "christmas", "Thanksgiving": "thanksgiving", "Halloween": "halloween", "Labor Day": "labor_day", "Independence Day": "independence_day", "Juneteenth": "juneteenth", "Father's Day": "fathers_day", "Pride": "pride", "Memorial Day": "memorial_day", "Mother's Day": "mothers_day", "St. Patrick's Day": "st_patricks", "Easter": "easter", "Valentine's Day": "valentines", "Spring": "spring", "Summer": "summer", "Autumn": "autumn", "Winter": "winter", "Cyberpunk": "cyberpunk", "LCARS (starship console)": "lcars", "Pip-Boy (green)": "pipboy_green", "Pip-Boy (amber)": "pipboy_amber", "Matrix (digital rain)": "matrix", "Tron (the grid)": "tron", "Nostromo (MU/TH/UR terminal)": "nostromo", "Synthwave (neon sunset)": "synthwave", "HAL 9000 (calm and red)": "hal_9000", "Back to the Future (Time Circuits)": "bttf_time_circuits"} -%}
@@ -944,7 +945,7 @@ actions:
                   message: "{{ message }}"
                   language: "{{ language }}"
                   options:
-                    voice: "{{ voice }}"
+                    voice: "{{ voice_name }}"
                     pitch: "{{ pitch }}"
         default:
           - action: tts.speak
@@ -955,5 +956,5 @@ actions:
               message: "{{ message }}"
               language: "{{ language }}"
               options:
-                voice: "{{ voice }}"
+                voice: "{{ voice_name }}"
 mode: single

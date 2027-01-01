@@ -136,13 +136,14 @@ class FrigateSpeakThemesCard extends HTMLElement {
     const themeId = this.currentThemeId();
     this.playThemeSound(themeId, () => {
       const voice = this.currentVoice();
+      const voiceName = voice.split('-').slice(2).join('-');
       const language = voice.split('-').slice(0, 2).join('-');
       this._hass.callService('tts', 'speak', {
         entity_id: this.currentTtsEntity(),
         media_player_entity_id: this.currentMediaPlayers(),
         message,
         language,
-        options: { voice },
+        options: { voice: voiceName },
       });
     });
   }
