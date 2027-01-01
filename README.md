@@ -61,6 +61,7 @@ The card setup editor exposes media players, TTS entity, camera name, mother/
 father names, and sound base URL. The card also has runtime dropdowns populated
 from your HA entities. YAML `tts_entity` and `media_players` are optional
 defaults; without a configured TTS entity it uses `tts.nabu_casa_cloud`.
+Voice helpers store full Azure IDs; TTS calls use the short voice name.
 
 The card can speak a typed sample phrase or a random phrase from the current
 theme's phrase database. Changing its theme or voice dropdown updates the
