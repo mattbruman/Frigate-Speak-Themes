@@ -5,6 +5,14 @@ const PHRASES = {"generic": ["Person detected on {camera}.", "Movement detected 
 const SOUND_ONLY = ["nostromo", "synthwave"];
 
 class FrigateSpeakThemesCard extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement('frigate-speak-themes-card-editor');
+  }
+
+  static getStubConfig() {
+    return { tts_entity: 'tts.nabu_casa_cloud', media_players: [] };
+  }
+
   setConfig(config) {
     this.config = {
       tts_entity: config.tts_entity || 'tts.nabu_casa_cloud',
@@ -155,6 +163,86 @@ class FrigateSpeakThemesCard extends HTMLElement {
   }
 }
 
+class FrigateSpeakThemesCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = config || {};
+    this.render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    this.populateEntities();
+  }
+
+  render() {
+    const c = this._config;
+    this.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <label>Media players (multi-select)
+          <select id="media-players" multiple size="4" style="width:100%"></select>
+        </label>
+        <label>TTS entity
+          <select id="tts-entity" style="width:100%"></select>
+        </label>
+        <label>Camera name
+          <input id="camera_name" type="text" value="${c.camera_name || 'Front Door'}" style="width:100%" />
+        </label>
+        <label>Mother name
+          <input id="mother_name" type="text" value="${c.mother_name || 'Andie'}" style="width:100%" />
+        </label>
+        <label>Father name
+          <input id="father_name" type="text" value="${c.father_name || 'Matt'}" style="width:100%" />
+        </label>
+        <label>Sound base URL
+          <input id="sound_base_url" type="text" value="${c.sound_base_url || '/local/sounds/'}" style="width:100%" />
+        </label>
+      </div>`;
+    this.querySelector('#tts-entity').addEventListener('change', (e) => this.updateConfig('tts_entity', e.target.value));
+    this.querySelector('#media-players').addEventListener('change', (e) => {
+      const value = Array.from(e.target.selectedOptions).map((o) => o.value);
+      this.updateConfig('media_players', value);
+    });
+    ['camera_name', 'mother_name', 'father_name', 'sound_base_url'].forEach((key) => {
+      this.querySelector(`#${key}`).addEventListener('change', (e) => this.updateConfig(key, e.target.value));
+    });
+    this.populateEntities();
+  }
+
+  populateEntities() {
+    if (!this._hass) return;
+    const entities = Object.values(this._hass.states);
+    const mediaPlayers = entities.filter((s) => s.entity_id.startsWith('media_player.')).map((s) => s.entity_id);
+    const ttsEntities = entities.filter((s) => s.entity_id.startsWith('tts.')).map((s) => s.entity_id);
+    this.fillOptions('media-players', mediaPlayers, this._config.media_players || []);
+    this.fillOptions('tts-entity', ttsEntities, this._config.tts_entity ? [this._config.tts_entity] : []);
+  }
+
+  fillOptions(id, entityIds, selected) {
+    const select = this.querySelector(`#${id}`);
+    if (!select) return;
+    const signature = entityIds.join(',');
+    if (select.dataset.signature !== signature) {
+      select.innerHTML = entityIds.map((entityId) => `<option value="${entityId}">${entityId}</option>`).join('');
+      select.dataset.signature = signature;
+    }
+    const selectedSet = new Set(selected);
+    Array.from(select.options).forEach((option) => {
+      option.selected = selectedSet.has(option.value);
+    });
+  }
+
+  updateConfig(key, value) {
+    const config = { ...this._config, [key]: value };
+    this._config = config;
+    this.dispatchEvent(new CustomEvent('config-changed', {
+      detail: { config },
+      bubbles: true,
+      composed: true,
+    }));
+  }
+}
+
+customElements.define('frigate-speak-themes-card-editor', FrigateSpeakThemesCardEditor);
 customElements.define('frigate-speak-themes-card', FrigateSpeakThemesCard);
 window.customCards = window.customCards || [];
 window.customCards.push({
